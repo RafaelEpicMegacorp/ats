@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Favorites Management - AI Resume Screener</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/favorites.css') }}">
+</head>
+<body>
+    <div class="favorites-container">
+        <!-- Header -->
+        <header class="favorites-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <h1><i class="fas fa-star"></i> Favorites Management</h1>
+                    <p>Manage your favorite candidates across different positions</p>
+                </div>
+                <div class="header-right">
+                    <a href="/" class="back-btn">
+                        <i class="fas fa-arrow-left"></i> Back to Main
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <!-- Position Tabs -->
+        <nav class="position-tabs" id="position-tabs">
+            <div class="tabs-container">
+                <button class="tab-btn active" data-position="all">
+                    <i class="fas fa-globe"></i> All Positions <span class="tab-count" id="count-all">0</span>
+                </button>
+                <!-- Position tabs will be dynamically populated -->
+            </div>
+            <div class="tabs-actions">
+                <button class="export-position-btn" id="export-position-btn">
+                    <i class="fas fa-download"></i> Export Current
+                </button>
+                <button class="bulk-actions-btn" id="bulk-actions-btn" disabled>
+                    <i class="fas fa-tasks"></i> Bulk Actions
+                </button>
+            </div>
+        </nav>
+
+        <!-- Search and Filter Bar -->
+        <div class="filter-bar">
+            <div class="search-group">
+                <div class="search-input-container">
+                    <input type="text" id="search-favorites" placeholder="Search favorites by name, skills, or notes...">
+                    <i class="fas fa-search search-icon"></i>
+                </div>
+            </div>
+            <div class="filter-controls">
+                <select id="score-filter-favorites">
+                    <option value="all">All Scores</option>
+                    <option value="strong">Strong Fit (80+)</option>
+                    <option value="good">Good Fit (70-79)</option>
+                    <option value="moderate">Moderate Fit (50-69)</option>
+                </select>
+                <select id="sort-favorites">
+                    <option value="score_desc">Score (High to Low)</option>
+                    <option value="score_asc">Score (Low to High)</option>
+                    <option value="name_asc">Name (A-Z)</option>
+                    <option value="date_desc">Recently Added</option>
+                </select>
+                <button class="select-all-btn" id="select-all-btn">
+                    <i class="fas fa-check-square"></i> Select All
+                </button>
+            </div>
+        </div>
+
+        <!-- Favorites Grid -->
+        <main class="favorites-main">
+            <!-- Loading State -->
+            <div class="loading-state" id="loading-state">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p>Loading favorites...</p>
+            </div>
+
+            <!-- Empty State -->
+            <div class="empty-state" id="empty-state" style="display: none;">
+                <i class="fas fa-star-o"></i>
+                <h3>No Favorites Yet</h3>
+                <p>Start by analyzing resumes and marking your favorite candidates.</p>
+                <a href="/" class="start-btn">
+                    <i class="fas fa-upload"></i> Analyze Resumes
+                </a>
+            </div>
+
+            <!-- Favorites Grid -->
+            <div class="favorites-grid" id="favorites-grid">
+                <!-- Favorite cards will be populated by JavaScript -->
+            </div>
+        </main>
+
+        <!-- Bulk Actions Modal -->
+        <div class="modal" id="bulk-modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3><i class="fas fa-tasks"></i> Bulk Actions</h3>
+                    <button class="modal-close" id="bulk-modal-close">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <p>Selected candidates: <span id="selected-count">0</span></p>
+                    <div class="bulk-actions">
+                        <button class="bulk-action-btn remove-btn" id="bulk-remove">
+                            <i class="fas fa-star-o"></i> Remove from Favorites
+                        </button>
+                        <button class="bulk-action-btn export-btn" id="bulk-export">
+                            <i class="fas fa-download"></i> Export Selected
+                        </button>
+                        <button class="bulk-action-btn notes-btn" id="bulk-notes">
+                            <i class="fas fa-sticky-note"></i> Add Notes
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed Candidate Modal -->
+        <div class="modal" id="candidate-detail-modal">
+            <div class="modal-content large-modal">
+                <div class="modal-header">
+                    <h3 id="detail-modal-title">Candidate Details</h3>
+                    <button class="modal-close" id="detail-modal-close">&times;</button>
+                </div>
+                <div class="modal-body" id="detail-modal-body">
+                    <!-- Candidate details will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- CV Viewer Modal -->
+        <div class="modal" id="cv-viewer-modal">
+            <div class="modal-content cv-modal">
+                <div class="modal-header">
+                    <h3 id="cv-modal-title">Resume Viewer</h3>
+                    <button class="modal-close" id="cv-modal-close">&times;</button>
+                </div>
+                <div class="modal-body" id="cv-modal-body">
+                    <div class="cv-viewer-container">
+                        <div class="cv-viewer-toolbar">
+                            <input type="text" id="cv-search" placeholder="Search within resume...">
+                            <button id="cv-search-btn"><i class="fas fa-search"></i></button>
+                            <button id="cv-search-clear"><i class="fas fa-times"></i></button>
+                        </div>
+                        <div class="cv-content" id="cv-content">
+                            <!-- CV content will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notification Container -->
+        <div class="notifications-container" id="notifications-container">
+            <!-- Notifications will be added here -->
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/favorites.js') }}"></script>
+</body>
+</html>

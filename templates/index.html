@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Screener</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1><i class="fas fa-robot"></i> AI Resume Screener</h1>
+                <p>Intelligent candidate analysis for technical positions</p>
+                <div class="header-actions">
+                    <button id="show-debug-btn" class="debug-toggle-btn" onclick="toggleDebugSection()" title="Show AI Debug Console">
+                        <i class="fas fa-bug"></i>
+                    </button>
+                    <button id="show-admin-btn" class="admin-toggle-btn" onclick="toggleAdminSection()" title="Show Admin Controls">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Admin Section -->
+        <section class="admin-section" id="admin-section" style="display: none;">
+            <div class="card admin-card">
+                <h3><i class="fas fa-cog"></i> Admin Controls</h3>
+                <div class="admin-controls">
+                    <div class="admin-info">
+                        <span class="db-stats" id="db-stats">Loading...</span>
+                    </div>
+                    <div class="admin-buttons">
+                        <button id="clear-database-btn" class="admin-btn danger-btn">
+                            <i class="fas fa-trash-alt"></i> Clear Database
+                        </button>
+                        <button id="toggle-admin-btn" class="admin-btn secondary-btn">
+                            <i class="fas fa-eye-slash"></i> Hide Admin
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Upload Section -->
+        <section class="upload-section" id="upload-section">
+            <div class="card">
+                <h2><i class="fas fa-upload"></i> Upload Files</h2>
+                
+                <!-- Job Description Upload -->
+                <div class="upload-group">
+                    <label for="jd-upload" class="upload-label">
+                        <i class="fas fa-briefcase"></i> Job Description (PDF/DOCX)
+                    </label>
+                    <div class="upload-area" id="jd-upload-area">
+                        <input type="file" id="jd-upload" accept=".pdf,.docx" class="file-input">
+                        <div class="upload-content">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p>Drop job description here or click to browse</p>
+                            <span class="file-types">Supported: PDF, DOCX</span>
+                        </div>
+                    </div>
+                    <div id="jd-file-info" class="file-info"></div>
+                </div>
+
+                <!-- Resume Upload -->
+                <div class="upload-group">
+                    <label for="resume-upload" class="upload-label">
+                        <i class="fas fa-users"></i> Resumes (PDF/DOCX - Multiple Selection)
+                    </label>
+                    <div class="upload-area" id="resume-upload-area">
+                        <input type="file" id="resume-upload" accept=".pdf,.docx" multiple class="file-input">
+                        <div class="upload-content">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p>Drop resume files here or click to browse</p>
+                            <span class="file-types">Supported: PDF, DOCX (Multiple files allowed)</span>
+                        </div>
+                    </div>
+                    <div id="resume-file-info" class="file-info"></div>
+                </div>
+
+                <!-- Analyze Button -->
+                <button id="analyze-btn" class="analyze-btn" disabled>
+                    <i class="fas fa-brain"></i> Analyze Resumes
+                </button>
+            </div>
+        </section>
+
+        <!-- Debug Section -->
+        <section class="debug-section" id="debug-section" style="display: none;">
+            <div class="card debug-card">
+                <div class="debug-header">
+                    <h2><i class="fas fa-bug"></i> AI Analysis Debug Console</h2>
+                    <div class="debug-controls">
+                        <button id="debug-test-btn" class="debug-btn test-btn" onclick="document.getElementById('test-job-description').focus()">
+                            <i class="fas fa-lightbulb"></i> Focus Input
+                        </button>
+                        <button id="debug-clear-btn" class="debug-btn clear-btn">
+                            <i class="fas fa-trash-alt"></i> Clear
+                        </button>
+                        <button id="debug-toggle-btn" class="debug-btn toggle-btn">
+                            <i class="fas fa-eye-slash"></i> Hide Debug
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Debug Test Input -->
+                <div class="debug-test-input" id="debug-test-input">
+                    <div class="test-input-group">
+                        <label for="test-job-description">Enter Job Description to Debug AI Analysis:</label>
+                        <div style="color: #87CEEB; font-size: 0.9em; margin-bottom: 0.5rem;">
+                            ℹ️ Paste any job description below and click "Run Debug Analysis" to see how the AI determines ranking parameters
+                        </div>
+                        <textarea id="test-job-description" class="test-textarea" placeholder="Paste a job description here to test the AI analysis...">
+Looking for a Senior Backend Developer with 5+ years of experience in Django and Python.
+
+Requirements:
+- Django REST Framework experience
+- PostgreSQL database knowledge  
+- AWS deployment experience
+- API development and integration
+- Docker containerization
+- Git version control
+
+Responsibilities:
+- Design and develop scalable backend services
+- Create RESTful APIs
+- Optimize database performance
+- Deploy applications on AWS
+- Collaborate with frontend team
+- Code review and mentoring
+
+Nice to have:
+- React.js knowledge
+- DevOps experience
+- Real estate industry experience</textarea>
+                        <button id="run-debug-test-btn" class="debug-btn primary-btn" onclick="emergencyDebugAnalysis()">
+                            <i class="fas fa-play"></i> Run Debug Analysis
+                        </button>
+                    </div>
+                </div>
+
+                <!-- AI Decision Process Display -->
+                <div class="ai-decision-display" id="ai-decision-display">
+                    <div class="debug-tabs">
+                        <button class="debug-tab active" data-tab="overview">
+                            <i class="fas fa-chart-line"></i> Overview
+                        </button>
+                        <button class="debug-tab" data-tab="position-detection">
+                            <i class="fas fa-search"></i> Position Detection
+                        </button>
+                        <button class="debug-tab" data-tab="scoring-categories">
+                            <i class="fas fa-list-alt"></i> Scoring Categories
+                        </button>
+                        <button class="debug-tab" data-tab="ai-reasoning">
+                            <i class="fas fa-brain"></i> AI Reasoning
+                        </button>
+                        <button class="debug-tab" data-tab="raw-logs">
+                            <i class="fas fa-terminal"></i> Raw Logs
+                        </button>
+                    </div>
+
+                    <div class="debug-content">
+                        <!-- Overview Tab -->
+                        <div class="debug-tab-content active" id="overview-tab">
+                            <div class="debug-status" id="debug-status">
+                                <div class="status-item">
+                                    <i class="fas fa-info-circle"></i>
+                                    <span>Ready to analyze job descriptions. Click "Test Job Analysis" to see AI decision-making process.</span>
+                                </div>
+                            </div>
+                            
+                            <div class="analysis-summary" id="analysis-summary" style="display: none;">
+                                <h3><i class="fas fa-chart-pie"></i> Analysis Summary</h3>
+                                <div class="summary-grid" id="summary-grid">
+                                    <!-- Summary items will be populated by JavaScript -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Position Detection Tab -->
+                        <div class="debug-tab-content" id="position-detection-tab">
+                            <div class="position-analysis" id="position-analysis">
+                                <h3><i class="fas fa-crosshairs"></i> Position Detection Analysis</h3>
+                                <div class="debug-message">No analysis data available. Run a debug test first.</div>
+                            </div>
+                        </div>
+
+                        <!-- Scoring Categories Tab -->
+                        <div class="debug-tab-content" id="scoring-categories-tab">
+                            <div class="scoring-analysis" id="scoring-analysis">
+                                <h3><i class="fas fa-weight-hanging"></i> Scoring Categories Generation</h3>
+                                <div class="debug-message">No analysis data available. Run a debug test first.</div>
+                            </div>
+                        </div>
+
+                        <!-- AI Reasoning Tab -->
+                        <div class="debug-tab-content" id="ai-reasoning-tab">
+                            <div class="ai-reasoning-display" id="ai-reasoning-display">
+                                <h3><i class="fas fa-lightbulb"></i> AI Decision Reasoning</h3>
+                                <div class="debug-message">No analysis data available. Run a debug test first.</div>
+                            </div>
+                        </div>
+
+                        <!-- Raw Logs Tab -->
+                        <div class="debug-tab-content" id="raw-logs-tab">
+                            <div class="raw-logs-display" id="raw-logs-display">
+                                <h3><i class="fas fa-file-alt"></i> Raw Debug Logs</h3>
+                                <div class="logs-container" id="logs-container">
+                                    <div class="debug-message">No logs available. Run a debug test first.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Real-time Analysis Steps -->
+                <div class="analysis-steps" id="analysis-steps" style="display: none;">
+                    <h3><i class="fas fa-tasks"></i> Analysis Steps</h3>
+                    <div class="steps-container" id="steps-container">
+                        <!-- Analysis steps will be populated in real-time -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Progress Section -->
+        <section class="progress-section" id="progress-section" style="display: none;">
+            <div class="card">
+                <h2><i class="fas fa-cogs"></i> Analysis in Progress</h2>
+                
+                <!-- Overall Progress -->
+                <div class="overall-progress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                    <div class="progress-stats">
+                        <div class="progress-info">
+                            <span id="progress-current">0</span> / <span id="progress-total">0</span> resumes analyzed
+                        </div>
+                        <div class="total-eta-display">
+                            <i class="fas fa-clock"></i>
+                            <span class="eta-label">Total ETA:</span>
+                            <span class="eta-time" id="time-remaining">Calculating...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Current Resume Processing -->
+                <div class="current-processing" id="current-processing">
+                    <h3><i class="fas fa-file-alt"></i> Currently Processing</h3>
+                    <div class="processing-card">
+                        <div class="processing-header">
+                            <span class="filename" id="current-filename">Preparing...</span>
+                            <span class="processing-time" id="processing-time">0.0s</span>
+                        </div>
+                        <div class="stage-progress">
+                            <div class="stage-indicator" id="stage-indicator">
+                                <div class="stage-bar" id="stage-bar"></div>
+                            </div>
+                            <div class="stage-description" id="stage-description">Initializing...</div>
+                        </div>
+                        <div class="candidate-info" id="candidate-info" style="display: none;">
+                            <span class="candidate-name" id="candidate-name"></span>
+                            <span class="candidate-score" id="candidate-score"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Performance Metrics -->
+                <div class="performance-metrics" id="performance-metrics">
+                    <h3><i class="fas fa-chart-line"></i> Performance Metrics</h3>
+                    <div class="metrics-grid">
+                        <div class="metric-item">
+                            <span class="metric-label">Processing Speed</span>
+                            <span class="metric-value" id="processing-speed">-</span>
+                        </div>
+                        <div class="metric-item">
+                            <span class="metric-label">Avg Time/Resume</span>
+                            <span class="metric-value" id="avg-time">-</span>
+                        </div>
+                        <div class="metric-item">
+                            <span class="metric-label">Tokens Used</span>
+                            <span class="metric-value" id="tokens-used">0</span>
+                        </div>
+                        <div class="metric-item">
+                            <span class="metric-label">AI API Calls</span>
+                            <span class="metric-value" id="api-calls">0</span>
+                        </div>
+                        <div class="metric-item duplicate-metric">
+                            <span class="metric-label">Duplicates Found</span>
+                            <span class="metric-value" id="duplicates-found">0</span>
+                        </div>
+                        <div class="metric-item duplicate-metric">
+                            <span class="metric-label">Time Saved</span>
+                            <span class="metric-value" id="time-saved">0s</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Processing Queue -->
+                <div class="processing-queue" id="processing-queue">
+                    <h3><i class="fas fa-list"></i> Processing Queue</h3>
+                    <div class="queue-container" id="queue-container">
+                        <!-- Queue items will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Results Section -->
+        <section class="results-section" id="results-section" style="display: none;">
+            <!-- Summary Statistics -->
+            <div class="card summary-card">
+                <h2><i class="fas fa-chart-bar"></i> Analysis Summary</h2>
+                <div class="stats-grid" id="stats-grid">
+                    <!-- Stats will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Filters and Controls -->
+            <div class="card controls-card">
+                <div class="controls-row">
+                    <div class="filter-group">
+                        <label for="position-filter">Filter by Position:</label>
+                        <select id="position-filter">
+                            <option value="all">All Positions</option>
+                            <option value="Backend Developer">Backend Developer</option>
+                            <option value="Frontend Developer">Frontend Developer</option>
+                            <option value="Full Stack Developer">Full Stack Developer</option>
+                            <option value="DevOps Engineer">DevOps Engineer</option>
+                            <option value="Data Engineer">Data Engineer</option>
+                            <option value="Mobile Developer">Mobile Developer</option>
+                            <option value="QA Engineer">QA Engineer</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="score-filter">Filter by Score:</label>
+                        <select id="score-filter">
+                            <option value="all">All Candidates</option>
+                            <option value="strong">Strong Fit (80+)</option>
+                            <option value="good">Good Fit (70-79)</option>
+                            <option value="moderate">Moderate Fit (50-69)</option>
+                            <option value="weak">Weak Fit (<50)</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="batch-filter">Batch:</label>
+                        <select id="batch-filter">
+                            <option value="all">All Batches</option>
+                            <!-- Batch options will be populated by JavaScript -->
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="selection-filter">Show:</label>
+                        <select id="selection-filter">
+                            <option value="all">All Candidates</option>
+                            <option value="selected">Favorites Only</option>
+                            <option value="unselected">Not Selected</option>
+                        </select>
+                    </div>
+                    <div class="sort-group">
+                        <label for="sort-by">Sort by:</label>
+                        <select id="sort-by">
+                            <option value="overall_score">Overall Score</option>
+                            <option value="django_python_experience">Django/Python Experience</option>
+                            <option value="ai_integration_experience">AI Integration</option>
+                            <option value="years_of_experience">Years of Experience</option>
+                        </select>
+                    </div>
+                    <button id="export-btn" class="export-btn">
+                        <i class="fas fa-download"></i> Export Results
+                    </button>
+                    <button id="view-favorites-btn" class="view-favorites-btn">
+                        <i class="fas fa-star"></i> View Favorites
+                    </button>
+                    <button id="add-more-cvs-btn" class="add-more-cvs-btn">
+                        <i class="fas fa-plus"></i> Add More CVs
+                    </button>
+                </div>
+            </div>
+
+            <!-- Candidates Grid -->
+            <div class="candidates-grid" id="candidates-grid">
+                <!-- Candidate cards will be populated by JavaScript -->
+            </div>
+        </section>
+
+        <!-- Detailed Modal -->
+        <div class="modal" id="detail-modal">
+            <div class="modal-content candidate-detail-modal">
+                <div class="modal-header">
+                    <h2 id="candidate-detail-name">Candidate Details</h2>
+                    <div class="modal-header-actions">
+                        <button id="favorite-toggle-btn" class="favorite-btn" title="Add to Favorites">
+                            <i class="fas fa-heart"></i>
+                        </button>
+                        <button id="download-resume-btn" class="download-btn" title="Download Resume">
+                            <i class="fas fa-download"></i> Resume
+                        </button>
+                        <span class="close" id="modal-close">&times;</span>
+                    </div>
+                </div>
+                <div id="modal-body" class="candidate-detail-body">
+                    <div class="loading-spinner" id="detail-loading">
+                        <i class="fas fa-spinner fa-spin"></i> Loading candidate details...
+                    </div>
+                    <!-- Detailed candidate information will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

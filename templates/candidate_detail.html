@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidate Administration - AI Resume Screener</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/candidate-detail.css') }}">
+</head>
+<body>
+    <div class="container candidate-admin-container">
+        <!-- Header with Navigation -->
+        <header class="candidate-header">
+            <div class="header-nav">
+                <a href="/" class="back-link">
+                    <i class="fas fa-arrow-left"></i> Back to Results
+                </a>
+                <div class="breadcrumb">
+                    <span class="breadcrumb-item">Resume Analysis</span>
+                    <i class="fas fa-chevron-right"></i>
+                    <span class="breadcrumb-item active">Candidate Administration</span>
+                </div>
+            </div>
+            <div class="candidate-header-info">
+                <h1 id="candidate-name-header">
+                    <i class="fas fa-user"></i> Loading Candidate...
+                </h1>
+                <div class="header-actions">
+                    <button id="favorite-toggle-btn" class="favorite-btn" onclick="toggleFavorite()">
+                        <i class="fas fa-heart"></i>
+                        <span class="favorite-text">Add to Favorites</span>
+                    </button>
+                    <button id="download-resume-btn" class="download-btn" onclick="downloadResume()">
+                        <i class="fas fa-download"></i> Download Resume
+                    </button>
+                    <button id="export-profile-btn" class="export-btn" onclick="exportProfile()">
+                        <i class="fas fa-file-export"></i> Export Profile
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Loading State -->
+        <div id="loading-indicator" class="loading-container">
+            <div class="loading-spinner">
+                <i class="fas fa-spinner fa-spin"></i>
+            </div>
+            <p>Loading candidate details...</p>
+        </div>
+
+        <!-- Main Content -->
+        <div id="candidate-content" class="candidate-content" style="display: none;">
+            
+            <!-- Candidate Overview Card -->
+            <div class="candidate-overview-card card">
+                <div class="overview-header">
+                    <div class="candidate-avatar">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <div class="candidate-summary">
+                        <h2 id="candidate-name">Candidate Name</h2>
+                        <div class="candidate-score-display">
+                            <div class="score-circle" id="score-circle">
+                                <span class="score-value" id="score-value">0</span>
+                            </div>
+                            <div class="score-info">
+                                <p class="score-label">Overall Score</p>
+                                <p class="recommendation" id="recommendation">Evaluating...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="candidate-details-grid">
+                    <div class="detail-item">
+                        <i class="fas fa-envelope"></i>
+                        <div>
+                            <label>Email</label>
+                            <span id="candidate-email">-</span>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-phone"></i>
+                        <div>
+                            <label>Phone</label>
+                            <span id="candidate-phone">-</span>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <div>
+                            <label>Location</label>
+                            <span id="candidate-location">-</span>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-briefcase"></i>
+                        <div>
+                            <label>Experience</label>
+                            <span id="candidate-experience">-</span>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-graduation-cap"></i>
+                        <div>
+                            <label>Education</label>
+                            <span id="candidate-education">-</span>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-tag"></i>
+                        <div>
+                            <label>Position Match</label>
+                            <span id="position-match">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Navigation -->
+            <div class="tab-navigation">
+                <button class="tab-btn active" onclick="switchTab('analysis')" id="analysis-tab">
+                    <i class="fas fa-chart-line"></i> Analysis
+                </button>
+                <button class="tab-btn" onclick="switchTab('skills')" id="skills-tab">
+                    <i class="fas fa-code"></i> Skills
+                </button>
+                <button class="tab-btn" onclick="switchTab('cv')" id="cv-tab">
+                    <i class="fas fa-file-alt"></i> Full CV
+                </button>
+                <button class="tab-btn" onclick="switchTab('admin')" id="admin-tab">
+                    <i class="fas fa-cog"></i> Administration
+                </button>
+            </div>
+
+            <!-- Tab Content -->
+            <div class="tab-content">
+                
+                <!-- Analysis Tab -->
+                <div id="analysis-content" class="tab-pane active">
+                    <div class="analysis-grid">
+                        <!-- Scoring Breakdown -->
+                        <div class="card score-breakdown-card">
+                            <h3><i class="fas fa-chart-bar"></i> Scoring Breakdown</h3>
+                            <div id="score-categories">
+                                <!-- Categories will be populated by JavaScript -->
+                            </div>
+                        </div>
+
+                        <!-- AI Analysis Results -->
+                        <div class="card ai-analysis-card">
+                            <h3><i class="fas fa-brain"></i> AI Analysis Results</h3>
+                            <div class="analysis-sections">
+                                <div class="analysis-section">
+                                    <h4><i class="fas fa-thumbs-up"></i> Strengths</h4>
+                                    <ul id="candidate-strengths">
+                                        <!-- Will be populated by JavaScript -->
+                                    </ul>
+                                </div>
+                                <div class="analysis-section">
+                                    <h4><i class="fas fa-exclamation-triangle"></i> Areas for Improvement</h4>
+                                    <ul id="candidate-weaknesses">
+                                        <!-- Will be populated by JavaScript -->
+                                    </ul>
+                                </div>
+                                <div class="analysis-section">
+                                    <h4><i class="fas fa-lightbulb"></i> Interview Recommendations</h4>
+                                    <p id="interview-recommendations">
+                                        <!-- Will be populated by JavaScript -->
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Skills Tab -->
+                <div id="skills-content" class="tab-pane">
+                    <div class="skills-grid">
+                        <div class="card technical-skills-card">
+                            <h3><i class="fas fa-code"></i> Technical Skills</h3>
+                            <div id="technical-skills" class="skills-tags">
+                                <!-- Will be populated by JavaScript -->
+                            </div>
+                        </div>
+                        <div class="card languages-card">
+                            <h3><i class="fas fa-globe"></i> Languages</h3>
+                            <div id="languages" class="skills-tags">
+                                <!-- Will be populated by JavaScript -->
+                            </div>
+                        </div>
+                        <div class="card certifications-card">
+                            <h3><i class="fas fa-certificate"></i> Certifications</h3>
+                            <div id="certifications" class="skills-tags">
+                                <!-- Will be populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Full CV Tab -->
+                <div id="cv-content" class="tab-pane">
+                    <div class="card cv-viewer-card">
+                        <div class="cv-header">
+                            <h3><i class="fas fa-file-text"></i> Full Resume Content</h3>
+                            <div class="cv-controls">
+                                <button onclick="toggleCVWrap()" class="cv-control-btn">
+                                    <i class="fas fa-text-width"></i> Toggle Word Wrap
+                                </button>
+                                <button onclick="downloadCVText()" class="cv-control-btn">
+                                    <i class="fas fa-download"></i> Download Text
+                                </button>
+                            </div>
+                        </div>
+                        <div class="cv-content-wrapper">
+                            <pre id="cv-text-content" class="cv-text">
+                                Loading CV content...
+                            </pre>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Administration Tab -->
+                <div id="admin-content" class="tab-pane">
+                    <div class="admin-grid">
+                        <div class="card candidate-status-card">
+                            <h3><i class="fas fa-flag"></i> Candidate Status</h3>
+                            <div class="status-controls">
+                                <div class="form-group">
+                                    <label for="status-select">Application Status</label>
+                                    <select id="status-select" onchange="updateCandidateStatus()">
+                                        <option value="pending">Under Review</option>
+                                        <option value="shortlisted">Shortlisted</option>
+                                        <option value="interviewed">Interviewed</option>
+                                        <option value="hired">Hired</option>
+                                        <option value="rejected">Rejected</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="priority-select">Priority Level</label>
+                                    <select id="priority-select" onchange="updateCandidatePriority()">
+                                        <option value="low">Low</option>
+                                        <option value="medium">Medium</option>
+                                        <option value="high">High</option>
+                                        <option value="urgent">Urgent</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card notes-card">
+                            <h3><i class="fas fa-sticky-note"></i> Interview Notes</h3>
+                            <div class="notes-section">
+                                <textarea id="interview-notes" placeholder="Add notes about interviews, assessments, or other observations..." rows="8"></textarea>
+                                <div class="notes-actions">
+                                    <button onclick="saveNotes()" class="save-notes-btn">
+                                        <i class="fas fa-save"></i> Save Notes
+                                    </button>
+                                    <button onclick="clearNotes()" class="clear-notes-btn">
+                                        <i class="fas fa-trash"></i> Clear
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card actions-card">
+                            <h3><i class="fas fa-tools"></i> Quick Actions</h3>
+                            <div class="quick-actions">
+                                <button onclick="scheduleInterview()" class="action-btn interview-btn">
+                                    <i class="fas fa-calendar"></i> Schedule Interview
+                                </button>
+                                <button onclick="sendEmail()" class="action-btn email-btn">
+                                    <i class="fas fa-envelope"></i> Send Email
+                                </button>
+                                <button onclick="generateReport()" class="action-btn report-btn">
+                                    <i class="fas fa-file-pdf"></i> Generate Report
+                                </button>
+                                <button onclick="compareCandidates()" class="action-btn compare-btn">
+                                    <i class="fas fa-balance-scale"></i> Compare Candidates
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // Global candidate data
+        let currentCandidate = null;
+        const candidateId = {{ candidate.id if candidate else 'null' }};
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            if (candidateId) {
+                loadCandidateData();
+            } else {
+                showError('Candidate ID not provided');
+            }
+        });
+
+        // Load candidate data from API
+        async function loadCandidateData() {
+            try {
+                const response = await fetch(`/api/candidates/${candidateId}/full-details`);
+                const data = await response.json();
+                
+                if (data.success && data.candidate) {
+                    currentCandidate = data.candidate;
+                    populateCandidateData(data.candidate);
+                    hideLoading();
+                } else {
+                    showError(data.error || 'Failed to load candidate data');
+                }
+            } catch (error) {
+                console.error('Error loading candidate:', error);
+                showError('Network error loading candidate data');
+            }
+        }
+
+        // Populate candidate data in the interface
+        function populateCandidateData(candidate) {
+            // Header
+            document.getElementById('candidate-name-header').innerHTML = 
+                `<i class="fas fa-user"></i> ${candidate.name || 'Unknown Candidate'}`;
+            
+            // Overview card
+            document.getElementById('candidate-name').textContent = candidate.name || 'Unknown Candidate';
+            document.getElementById('candidate-email').textContent = candidate.email || '-';
+            document.getElementById('candidate-phone').textContent = candidate.phone || '-';
+            document.getElementById('candidate-location').textContent = candidate.location || '-';
+            document.getElementById('candidate-experience').textContent = 
+                candidate.years_experience ? `${candidate.years_experience} years` : '-';
+            document.getElementById('candidate-education').textContent = candidate.education || '-';
+            document.getElementById('position-match').textContent = candidate.positions || '-';
+
+            // Score
+            const score = Math.round(candidate.overall_score || 0);
+            updateScore(score);
+
+            // Update favorite status
+            updateFavoriteButton(candidate.is_selected);
+
+            // Populate analysis data
+            if (candidate.analysis_data) {
+                populateAnalysisData(candidate.analysis_data);
+            }
+
+            // Populate skills
+            populateSkills(candidate);
+
+            // Populate CV text
+            if (candidate.formatted_cv_text || candidate.full_cv_text || candidate.original_text) {
+                const cvText = candidate.formatted_cv_text || candidate.full_cv_text || candidate.original_text;
+                document.getElementById('cv-text-content').textContent = cvText;
+            }
+        }
+
+        // Update score display
+        function updateScore(score) {
+            const scoreElement = document.getElementById('score-value');
+            const circleElement = document.getElementById('score-circle');
+            const recommendationElement = document.getElementById('recommendation');
+
+            scoreElement.textContent = score;
+            
+            // Color coding based on score
+            let color, recommendation;
+            if (score >= 80) {
+                color = '#4CAF50';
+                recommendation = 'Strong Candidate - Recommend for Interview';
+            } else if (score >= 60) {
+                color = '#FF9800';
+                recommendation = 'Good Candidate - Consider for Interview';
+            } else if (score >= 40) {
+                color = '#FFC107';
+                recommendation = 'Average Candidate - Review Required';
+            } else {
+                color = '#F44336';
+                recommendation = 'Below Threshold - Not Recommended';
+            }
+
+            circleElement.style.backgroundColor = color;
+            recommendationElement.textContent = recommendation;
+        }
+
+        // Populate analysis data
+        function populateAnalysisData(analysisData) {
+            if (analysisData.scoring_breakdown) {
+                populateScoringBreakdown(analysisData.scoring_breakdown);
+            }
+            
+            if (analysisData.strengths) {
+                populateAnalysisSection('candidate-strengths', analysisData.strengths);
+            }
+            
+            if (analysisData.weaknesses || analysisData.areas_for_improvement) {
+                populateAnalysisSection('candidate-weaknesses', 
+                    analysisData.weaknesses || analysisData.areas_for_improvement);
+            }
+            
+            if (analysisData.interview_recommendation) {
+                document.getElementById('interview-recommendations').textContent = 
+                    analysisData.interview_recommendation;
+            }
+        }
+
+        function populateScoringBreakdown(scoring) {
+            const container = document.getElementById('score-categories');
+            container.innerHTML = '';
+            
+            Object.entries(scoring).forEach(([category, score]) => {
+                const categoryDiv = document.createElement('div');
+                categoryDiv.className = 'score-category';
+                categoryDiv.innerHTML = `
+                    <div class="category-info">
+                        <span class="category-name">${category}</span>
+                        <span class="category-score">${score}/100</span>
+                    </div>
+                    <div class="category-bar">
+                        <div class="category-fill" style="width: ${score}%; background: ${getScoreColor(score)}"></div>
+                    </div>
+                `;
+                container.appendChild(categoryDiv);
+            });
+        }
+
+        function populateAnalysisSection(elementId, items) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = '';
+            
+            if (Array.isArray(items)) {
+                items.forEach(item => {
+                    const li = document.createElement('li');
+                    li.textContent = item;
+                    element.appendChild(li);
+                });
+            } else if (typeof items === 'string') {
+                const li = document.createElement('li');
+                li.textContent = items;
+                element.appendChild(li);
+            }
+        }
+
+        function populateSkills(candidate) {
+            // Technical skills
+            populateSkillsSection('technical-skills', candidate.skills_json || []);
+            
+            // Languages
+            populateSkillsSection('languages', candidate.languages_json || []);
+            
+            // Certifications
+            populateSkillsSection('certifications', candidate.certifications_json || []);
+        }
+
+        function populateSkillsSection(containerId, skills) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            if (skills && skills.length > 0) {
+                skills.forEach(skill => {
+                    const skillTag = document.createElement('span');
+                    skillTag.className = 'skill-tag';
+                    skillTag.textContent = skill;
+                    container.appendChild(skillTag);
+                });
+            } else {
+                container.innerHTML = '<span class="no-data">No data available</span>';
+            }
+        }
+
+        function getScoreColor(score) {
+            if (score >= 80) return '#4CAF50';
+            if (score >= 60) return '#FF9800';
+            if (score >= 40) return '#FFC107';
+            return '#F44336';
+        }
+
+        // Tab switching
+        function switchTab(tabName) {
+            // Remove active class from all tabs and content
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active'));
+            
+            // Add active class to selected tab and content
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+            document.getElementById(`${tabName}-content`).classList.add('active');
+        }
+
+        // Favorites functionality
+        async function toggleFavorite() {
+            if (!currentCandidate) return;
+            
+            try {
+                const response = await fetch(`/api/candidates/${candidateId}/select`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    currentCandidate.is_selected = data.is_selected;
+                    updateFavoriteButton(data.is_selected);
+                    showNotification(data.is_selected ? 'Added to favorites' : 'Removed from favorites', 'success');
+                }
+            } catch (error) {
+                console.error('Error toggling favorite:', error);
+                showNotification('Failed to update favorite status', 'error');
+            }
+        }
+
+        function updateFavoriteButton(isSelected) {
+            const btn = document.getElementById('favorite-toggle-btn');
+            const text = btn.querySelector('.favorite-text');
+            
+            if (isSelected) {
+                btn.classList.add('active');
+                text.textContent = 'Remove from Favorites';
+            } else {
+                btn.classList.remove('active');
+                text.textContent = 'Add to Favorites';
+            }
+        }
+
+        // Download functionality
+        async function downloadResume() {
+            if (!currentCandidate) return;
+            
+            try {
+                const response = await fetch(`/api/candidates/${candidateId}/resume`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const blob = new Blob([data.resume_text], { type: 'text/plain' });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${currentCandidate.name || 'candidate'}_resume.txt`;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                    showNotification('Resume downloaded successfully', 'success');
+                }
+            } catch (error) {
+                console.error('Error downloading resume:', error);
+                showNotification('Failed to download resume', 'error');
+            }
+        }
+
+        function downloadCVText() {
+            if (!currentCandidate || !currentCandidate.formatted_cv_text) {
+                showNotification('No CV text available', 'warning');
+                return;
+            }
+            
+            const blob = new Blob([currentCandidate.formatted_cv_text], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${currentCandidate.name || 'candidate'}_full_cv.txt`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            showNotification('CV text downloaded successfully', 'success');
+        }
+
+        // CV display functions
+        function toggleCVWrap() {
+            const cvContent = document.getElementById('cv-text-content');
+            cvContent.classList.toggle('wrap-text');
+        }
+
+        // Admin functions (placeholders for now)
+        function exportProfile() {
+            showNotification('Export functionality coming soon', 'info');
+        }
+
+        function updateCandidateStatus() {
+            const status = document.getElementById('status-select').value;
+            showNotification(`Status updated to: ${status}`, 'success');
+        }
+
+        function updateCandidatePriority() {
+            const priority = document.getElementById('priority-select').value;
+            showNotification(`Priority updated to: ${priority}`, 'success');
+        }
+
+        function saveNotes() {
+            const notes = document.getElementById('interview-notes').value;
+            if (!notes.trim()) {
+                showNotification('Please enter some notes first', 'warning');
+                return;
+            }
+            // TODO: Implement actual save functionality
+            showNotification('Notes saved successfully', 'success');
+        }
+
+        function clearNotes() {
+            document.getElementById('interview-notes').value = '';
+            showNotification('Notes cleared', 'info');
+        }
+
+        function scheduleInterview() {
+            showNotification('Interview scheduling feature coming soon', 'info');
+        }
+
+        function sendEmail() {
+            showNotification('Email functionality coming soon', 'info');
+        }
+
+        function generateReport() {
+            showNotification('Report generation feature coming soon', 'info');
+        }
+
+        function compareCandidates() {
+            showNotification('Candidate comparison feature coming soon', 'info');
+        }
+
+        // Utility functions
+        function hideLoading() {
+            document.getElementById('loading-indicator').style.display = 'none';
+            document.getElementById('candidate-content').style.display = 'block';
+        }
+
+        function showError(message) {
+            document.getElementById('loading-indicator').innerHTML = 
+                `<div class="error-message"><i class="fas fa-exclamation-triangle"></i> ${message}</div>`;
+        }
+
+        function showNotification(message, type = 'info') {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.innerHTML = `
+                <i class="fas fa-${getNotificationIcon(type)}"></i>
+                <span>${message}</span>
+            `;
+            
+            // Style notification
+            Object.assign(notification.style, {
+                position: 'fixed',
+                top: '20px',
+                right: '20px',
+                padding: '12px 20px',
+                borderRadius: '8px',
+                color: 'white',
+                fontWeight: '500',
+                zIndex: '10000',
+                animation: 'slideIn 0.3s ease-out',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                backgroundColor: getNotificationColor(type)
+            });
+            
+            document.body.appendChild(notification);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease-out';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        function getNotificationIcon(type) {
+            switch (type) {
+                case 'success': return 'check-circle';
+                case 'error': return 'exclamation-circle';
+                case 'warning': return 'exclamation-triangle';
+                default: return 'info-circle';
+            }
+        }
+
+        function getNotificationColor(type) {
+            switch (type) {
+                case 'success': return '#4CAF50';
+                case 'error': return '#f44336';
+                case 'warning': return '#FF9800';
+                default: return '#2196F3';
+            }
+        }
+
+        // Add CSS for notifications
+        const notificationStyles = document.createElement('style');
+        notificationStyles.textContent = `
+            @keyframes slideIn {
+                from { transform: translateX(100%); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            
+            @keyframes slideOut {
+                from { transform: translateX(0); opacity: 1; }
+                to { transform: translateX(100%); opacity: 0; }
+            }
+            
+            .score-category {
+                margin-bottom: 15px;
+            }
+            
+            .category-info {
+                display: flex;
+                justify-content: space-between;
+                margin-bottom: 5px;
+                font-size: 14px;
+            }
+            
+            .category-name {
+                font-weight: 500;
+                color: #333;
+            }
+            
+            .category-score {
+                font-weight: 600;
+                color: #666;
+            }
+            
+            .category-bar {
+                height: 8px;
+                background: #f0f0f0;
+                border-radius: 4px;
+                overflow: hidden;
+            }
+            
+            .category-fill {
+                height: 100%;
+                transition: width 0.3s ease;
+            }
+            
+            .no-data {
+                color: #999;
+                font-style: italic;
+            }
+        `;
+        document.head.appendChild(notificationStyles);
+    </script>
+</body>
+</html>
