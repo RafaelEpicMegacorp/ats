@@ -1,0 +1,2234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ position_name }} - AI Resume Screener</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <style>
+        /* Override the purple gradient background for position pages */
+        body {
+            background: #f8f9fa !important;
+            min-height: 100vh;
+        }
+        
+        /* Professional color scheme for position pages */
+        :root {
+            --card-bg: #ffffff;
+            --bg-color: #f8f9fa;
+            --text-primary: #1a202c;
+            --text-muted: #718096;
+            --border-color: #e2e8f0;
+            --border-light: #f1f5f9;
+            --primary-color: #3182ce;
+            --primary-light: rgba(49, 130, 206, 0.1);
+            --success-color: #38a169;
+            --success-light: rgba(56, 161, 105, 0.1);
+            --info-color: #3182ce;
+            --info-light: rgba(49, 130, 206, 0.1);
+            --warning-color: #d69e2e;
+            --warning-light: rgba(214, 158, 46, 0.1);
+            --error-color: #e53e3e;
+            --error-light: rgba(229, 62, 62, 0.1);
+            --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+            --card-shadow-hover: 0 4px 6px rgba(0, 0, 0, 0.1), 0 2px 4px rgba(0, 0, 0, 0.06);
+        }
+        
+        /* Force white text with maximum specificity */
+        .force-white-text, .force-white-text * {
+            color: white !important;
+            -webkit-text-fill-color: white !important;
+            -moz-text-fill-color: white !important;
+            fill: white !important;
+        }
+        
+        .force-white-text::before, .force-white-text::after {
+            color: white !important;
+            -webkit-text-fill-color: white !important;
+        }
+        
+        .position-detail-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            background: transparent;
+            min-height: 100vh;
+        }
+        
+        .main-layout {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 25px;
+            margin-top: 20px;
+        }
+        
+        .requirements-sidebar {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid var(--border-color);
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+        
+        .main-content {
+            min-width: 0;
+        }
+        
+        @media (max-width: 1200px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .requirements-sidebar {
+                position: static;
+                order: 2;
+            }
+        }
+        
+        .position-header {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid var(--border-color);
+        }
+        
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+        
+        .breadcrumb a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+        
+        .breadcrumb a:hover {
+            text-decoration: underline;
+        }
+        
+        .position-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        
+        .position-title h1 {
+            font-size: 1.75em;
+            margin: 0;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .position-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .position-stats {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 0;
+        }
+        
+        .stat-card {
+            background: #ffffff;
+            padding: 12px 20px;
+            border-radius: 12px;
+            text-align: center;
+            border: 2px solid var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: fit-content;
+            box-shadow: var(--card-shadow);
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            box-shadow: var(--card-shadow-hover);
+            transform: translateY(-2px);
+            border-color: var(--primary-light);
+        }
+        
+        .stat-card .value {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        
+        .stat-card .label {
+            color: var(--primary-color);
+            font-size: 0.9em;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        
+        /* Position Requirements Compact Styles */
+        .position-summary-compact {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 15px 0;
+            border: 1px solid var(--border-color);
+        }
+        
+        .summary-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        
+        .summary-header h3 {
+            margin: 0;
+            color: var(--text-primary);
+            font-size: 1.1em;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .summary-header i {
+            color: var(--text-muted);
+            font-size: 0.9em;
+        }
+        
+        .expand-toggle {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+        
+        .expand-toggle:hover {
+            background: var(--border-color);
+            color: var(--text-primary);
+        }
+        
+        .tech-summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        
+        .tech-pill {
+            display: inline-block;
+            background: #f1f5f9;
+            color: #475569;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 500;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .tech-more {
+            display: inline-block;
+            color: var(--text-muted);
+            font-size: 0.8em;
+            font-style: italic;
+            padding: 4px 6px;
+        }
+        
+        .requirements-details {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .req-section {
+            margin: 8px 0;
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+        
+        .req-section strong {
+            color: var(--text-primary);
+        }
+        
+        .requirements-column:hover {
+            border-color: var(--primary-color);
+            box-shadow: var(--card-shadow);
+        }
+        
+        .requirements-column.must-have {
+            border-color: rgba(220, 38, 38, 0.3);
+            background: rgba(220, 38, 38, 0.02);
+        }
+        
+        .requirements-column.must-have:hover {
+            border-color: #dc2626;
+        }
+        
+        .requirements-column.nice-to-have {
+            border-color: rgba(5, 150, 105, 0.3);
+            background: rgba(5, 150, 105, 0.02);
+        }
+        
+        .requirements-column.nice-to-have:hover {
+            border-color: #059669;
+        }
+        
+        .requirements-column.technologies {
+            border-color: rgba(49, 130, 206, 0.3);
+            background: rgba(49, 130, 206, 0.02);
+        }
+        
+        .requirements-column.technologies:hover {
+            border-color: var(--primary-color);
+        }
+        
+        .column-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-light);
+        }
+        
+        .column-header i {
+            font-size: 1.2em;
+        }
+        
+        .requirements-column.must-have .column-header i {
+            color: #dc2626;
+        }
+        
+        .requirements-column.nice-to-have .column-header i {
+            color: #059669;
+        }
+        
+        .requirements-column.technologies .column-header i {
+            color: var(--primary-color);
+        }
+        
+        .column-header h3 {
+            margin: 0;
+            font-size: 1.2em;
+            color: var(--text-primary);
+            flex: 1;
+        }
+        
+        .column-header .count {
+            background: var(--primary-color);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+        
+        .requirements-column.must-have .column-header .count {
+            background: #dc2626;
+        }
+        
+        .requirements-column.nice-to-have .column-header .count {
+            background: #059669;
+        }
+        
+        .overview-requirements-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .overview-requirements-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+            font-size: 0.95em;
+            line-height: 1.4;
+        }
+        
+        .overview-requirements-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .overview-requirements-list li i {
+            margin-top: 2px;
+            font-size: 0.9em;
+        }
+        
+        .requirements-column.must-have .overview-requirements-list li i {
+            color: #dc2626;
+        }
+        
+        .requirements-column.nice-to-have .overview-requirements-list li i {
+            color: #059669;
+        }
+        
+        .tech-badges-overview {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .tech-badge-overview {
+            display: inline-block;
+            background: var(--primary-color);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 500;
+            margin: 4px 6px 4px 0;
+        }
+        
+        .tech-badge-overview.required {
+            background: #dc2626;
+        }
+        
+        .tech-badge-overview.optional {
+            background: #059669;
+        }
+        
+        .nice-to-have-tech h4 {
+            margin: 0 0 8px 0;
+            font-size: 0.95em;
+            color: var(--text-muted);
+        }
+        
+        @media (max-width: 768px) {
+            .requirements-overview-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .overview-header h2 {
+                font-size: 1.5em;
+            }
+        }
+        
+        .ai-analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        
+        /* Sidebar Requirements Styles */
+        .sidebar-section {
+            margin-bottom: 24px;
+        }
+        
+        .sidebar-section:last-child {
+            margin-bottom: 0;
+        }
+        
+        .sidebar-title {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .sidebar-title i {
+            color: var(--primary-color);
+            font-size: 0.9em;
+        }
+        
+        .requirements-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .requirements-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 6px 0;
+            font-size: 0.85em;
+            line-height: 1.4;
+        }
+        
+        .requirements-list li i {
+            color: var(--success-color);
+            margin-top: 2px;
+            font-size: 0.8em;
+        }
+        
+        .requirements-list.nice-to-have li i {
+            color: var(--info-color);
+        }
+        
+        .tech-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        
+        .tech-tag {
+            background: var(--primary-light);
+            color: var(--primary-color);
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: 500;
+            border: 1px solid rgba(49, 130, 206, 0.2);
+        }
+        
+        .tech-tag.required {
+            background: var(--success-light);
+            color: var(--success-color);
+            border-color: rgba(56, 161, 105, 0.2);
+        }
+        
+        .quick-stats {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 6px;
+            margin-bottom: 16px;
+        }
+        
+        .quick-stat {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85em;
+        }
+        
+        .quick-stat .label {
+            color: var(--text-muted);
+        }
+        
+        .quick-stat .value {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .analysis-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: var(--card-shadow);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .analysis-card:hover {
+            box-shadow: var(--card-shadow-hover);
+            transform: translateY(-2px);
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .card-header i {
+            font-size: 1.1em;
+            color: var(--primary-color);
+        }
+        
+        .card-header h3 {
+            margin: 0;
+            color: var(--text-primary);
+            font-size: 1em;
+            font-weight: 600;
+        }
+        
+        .card-content {
+            padding: 16px;
+        }
+        
+        /* Overview Card Styles */
+        .overview-items {
+            display: grid;
+            gap: 16px;
+        }
+        
+        .overview-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .overview-item i {
+            font-size: 1.1em;
+            color: var(--primary-color);
+            width: 20px;
+        }
+        
+        .overview-item div {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .overview-item .label {
+            font-size: 0.85em;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        
+        .overview-item .value {
+            font-size: 1em;
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        
+        /* Responsibilities List */
+        .responsibility-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .responsibility-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border-light);
+        }
+        
+        .responsibility-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .responsibility-list i {
+            color: var(--primary-color);
+            margin-top: 2px;
+            font-size: 0.9em;
+        }
+        
+        /* Specialization Badges */
+        .specialization-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .specialization-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--primary-light);
+            color: var(--primary-color);
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 500;
+            border: 1px solid rgba(49, 130, 206, 0.2);
+        }
+        
+        .specialization-badge i {
+            font-size: 0.8em;
+        }
+        
+        /* Scoring Criteria */
+        .scoring-criteria {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .criteria-item {
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            padding: 16px;
+            background: #fafbfc;
+        }
+        
+        .criteria-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .criteria-name {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.95em;
+        }
+        
+        .criteria-weight {
+            background: var(--primary-color);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+        
+        .criteria-progress {
+            background: #e2e8f0;
+            border-radius: 4px;
+            height: 6px;
+            margin-bottom: 8px;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            background: linear-gradient(90deg, var(--primary-color), #4299e1);
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        .criteria-description {
+            font-size: 0.85em;
+            color: var(--text-muted);
+            margin: 0;
+            line-height: 1.4;
+        }
+        
+        /* Requirements Lists */
+        .requirement-section {
+            margin-bottom: 24px;
+        }
+        
+        .requirement-section:last-child {
+            margin-bottom: 0;
+        }
+        
+        .requirement-section h4 {
+            margin: 0 0 12px 0;
+            font-size: 1em;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .text-required {
+            color: #dc2626;
+        }
+        
+        .text-nice-to-have {
+            color: #059669;
+        }
+        
+        .text-all {
+            color: var(--primary-color);
+        }
+        
+        .requirement-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .requirement-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border-light);
+        }
+        
+        .requirement-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .requirement-list.required i {
+            color: #dc2626;
+        }
+        
+        .requirement-list.nice-to-have i {
+            color: #059669;
+        }
+        
+        /* Technology Badges */
+        .tech-section {
+            margin-bottom: 20px;
+        }
+        
+        .tech-section:last-child {
+            margin-bottom: 0;
+        }
+        
+        .tech-section h4 {
+            margin: 0 0 12px 0;
+            font-size: 0.95em;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .tech-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .tech-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #f1f5f9;
+            color: #475569;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: 500;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s ease;
+        }
+        
+        .tech-badge:hover {
+            background: #e2e8f0;
+            border-color: #cbd5e1;
+            color: #334155;
+        }
+        
+        .tech-badge.required {
+            background: #f1f5f9;
+            border-color: #e2e8f0;
+            color: #475569;
+            font-size: 0.75em;
+            padding: 3px 8px;
+        }
+        
+        .tech-badge.required:hover {
+            background: #e2e8f0;
+        }
+        
+        .tech-badge i {
+            font-size: 0.75em;
+        }
+        
+        /* Score Distribution Updates */
+        .score-distribution {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+        
+        .score-item {
+            text-align: center;
+            padding: 16px 12px;
+            border-radius: 8px;
+            border: 2px solid;
+            transition: all 0.3s ease;
+        }
+        
+        .score-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .score-number {
+            font-size: 1.8em;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        
+        .score-label {
+            font-size: 0.8em;
+            font-weight: 500;
+        }
+        
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .content-section {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid var(--border-color);
+        }
+        
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--border-color);
+        }
+        
+        .section-header h2 {
+            margin: 0;
+            color: var(--text-primary);
+            font-size: 1.4em;
+        }
+        
+        .requirement-list {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .requirement-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .requirement-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .requirement-list .icon {
+            color: var(--success-color);
+            width: 16px;
+        }
+        
+        .score-distribution {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .score-item {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid;
+        }
+        
+        .score-item.excellent {
+            background: var(--success-light);
+            border-color: var(--success-color);
+        }
+        
+        .score-item.good {
+            background: var(--info-light);
+            border-color: var(--info-color);
+        }
+        
+        .score-item.average {
+            background: var(--warning-light);
+            border-color: var(--warning-color);
+        }
+        
+        .score-item.poor {
+            background: var(--error-light);
+            border-color: var(--error-color);
+        }
+        
+        .candidates-section {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid var(--border-color);
+        }
+        
+        .candidates-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+        
+        .candidate-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+            transition: all 0.3s ease;
+            position: relative;
+            box-shadow: var(--card-shadow);
+        }
+        
+        .candidate-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--card-shadow-hover);
+            border-color: var(--primary-color);
+        }
+        
+        .candidate-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+        
+        .candidate-name {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 1.15em;
+            margin: 0;
+            line-height: 1.4;
+        }
+        
+        .candidate-score {
+            padding: 5px 10px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        
+        .score-excellent { 
+            background: #059669; 
+            color: white;
+        }
+        .score-good { 
+            background: #0891b2; 
+            color: white;
+        }
+        .score-average { 
+            background: #d97706; 
+            color: white;
+        }
+        .score-poor { 
+            background: #dc2626; 
+            color: white;
+        }
+        
+        .candidate-details {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+        
+        .candidate-detail-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9em;
+            color: var(--text-muted);
+        }
+
+        /* Editable Field Styles */
+        .editable-field {
+            position: relative;
+            cursor: pointer;
+            padding: 2px 4px;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .editable-field:hover {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--primary-color);
+        }
+
+        .edit-icon {
+            font-size: 0.75em;
+            opacity: 0.5;
+            transition: opacity 0.3s ease;
+        }
+
+        .editable-field:hover .edit-icon {
+            opacity: 1;
+        }
+
+        .candidate-name.editable-field {
+            margin: 0;
+            font-size: 1.1em;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .candidate-name.editable-field:hover {
+            color: var(--primary-color);
+        }
+
+        .candidate-name-section {
+            flex: 1;
+        }
+
+        /* Inline editing styles */
+        .editing-input {
+            background: white;
+            border: 2px solid var(--primary-color);
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: inherit;
+            font-family: inherit;
+            color: var(--text-primary);
+            min-width: 150px;
+            outline: none;
+        }
+
+        .editing-input:focus {
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .candidate-name.editing-input {
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+        
+        .candidate-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .btn {
+            padding: 8px 16px !important;
+            border-radius: 6px !important;
+            border: none !important;
+            cursor: pointer !important;
+            font-size: 0.9em !important;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+            font-weight: 500 !important;
+            line-height: 1.5 !important;
+            text-align: center !important;
+            text-decoration: none !important;
+            transition: all 0.3s ease !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 6px !important;
+            white-space: nowrap !important;
+            vertical-align: middle !important;
+        }
+        
+        .btn-primary {
+            background: #4f46e5 !important;
+            color: white !important;
+            font-weight: 500 !important;
+            border: 1px solid #4f46e5 !important;
+            font-size: 14px !important;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+        }
+        
+        .btn-primary:hover {
+            background: #3730a3 !important;
+            border-color: #3730a3 !important;
+            color: white !important;
+        }
+        
+        .btn-secondary {
+            background: #f7fafc !important;
+            color: var(--primary-color) !important;
+            border: 1px solid var(--border-color) !important;
+            font-weight: 500 !important;
+        }
+        
+        .btn-secondary:hover {
+            background: #edf2f7 !important;
+            border-color: #cbd5e0 !important;
+            color: var(--primary-color) !important;
+        }
+        
+        .btn-danger {
+            background: #dc2626 !important;
+            color: white !important;
+            font-weight: 500 !important;
+            border: 1px solid #dc2626 !important;
+            font-size: 14px !important;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+        }
+        
+        .btn-danger:hover {
+            background: #b91c1c !important;
+            border-color: #b91c1c !important;
+            color: white !important;
+        }
+        
+        .btn:hover {
+            transform: translateY(-1px) !important;
+            opacity: 0.9 !important;
+        }
+        
+        /* Ensure icons display correctly */
+        .btn i {
+            font-family: "Font Awesome 6 Free" !important;
+            font-weight: 900 !important;
+            font-style: normal !important;
+            font-variant: normal !important;
+            text-rendering: auto !important;
+            line-height: 1 !important;
+            display: inline-block !important;
+        }
+        
+        /* Fix specific icon issues */
+        .btn .fas,
+        .btn .fa {
+            font-family: "Font Awesome 6 Free" !important;
+            font-weight: 900 !important;
+        }
+        
+        /* Modern Action Buttons - Complete replacement system */
+        .action-button-modern {
+            background: none;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: all 0.2s ease;
+            text-decoration: none;
+            outline: none;
+            white-space: nowrap;
+        }
+        
+        .action-gray:hover {
+            background: #4b5563 !important;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        
+        .action-blue:hover {
+            background: #2563eb !important;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        
+        .action-red:hover {
+            background: #b91c1c !important;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        
+        .action-button-modern:active {
+            transform: translateY(0);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        .favorite-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .favorite-btn.active {
+            color: var(--error-color);
+        }
+        
+        @media (max-width: 768px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .position-title {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            
+            .position-stats {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 12px;
+            }
+            
+            .stat-card {
+                flex-direction: column;
+                text-align: center;
+                gap: 5px;
+                padding: 12px 16px;
+            }
+            
+            .stat-card .value {
+                font-size: 1.3em;
+            }
+            
+            .stat-card .label {
+                font-size: 0.85em;
+            }
+            
+            .candidates-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="position-detail-container">
+        <!-- Breadcrumb Navigation -->
+        <div class="breadcrumb">
+            <a href="/"><i class="fas fa-home"></i> Dashboard</a>
+            <i class="fas fa-chevron-right"></i>
+            <span>{{ position_name }}</span>
+        </div>
+
+        <!-- Position Header -->
+        <div class="position-header">
+            <div class="position-title">
+                <h1>
+                    <i class="fas fa-briefcase"></i>
+                    {{ position_name }}
+                </h1>
+                <div class="position-actions">
+                    <div onclick="exportPositionData('{{ position_name }}')" class="force-white-text" style="background: #6b7280 !important; -webkit-text-fill-color: white !important; color: white !important; text-shadow: 0 0 0 white !important; padding: 12px 20px; border-radius: 8px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-block; margin-right: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); user-select: none; border: none;">
+                        📥 Export
+                    </div>
+                    <div onclick="openUploadModal('{{ position_name }}')" class="force-white-text" style="background: #3b82f6 !important; -webkit-text-fill-color: white !important; color: white !important; text-shadow: 0 0 0 white !important; padding: 12px 20px; border-radius: 8px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-block; margin-right: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); user-select: none; border: none;">
+                        ➕ Add Candidates
+                    </div>
+                    <div id="clear-database-btn" onclick="clearDatabase()" class="force-white-text" style="background: #dc2626 !important; -webkit-text-fill-color: white !important; color: white !important; text-shadow: 0 0 0 white !important; padding: 12px 20px; border-radius: 8px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-block; box-shadow: 0 2px 4px rgba(0,0,0,0.1); user-select: none; border: none;">
+                        🗑️ Clear Database
+                    </div>
+                </div>
+            </div>
+            
+            <div class="position-stats">
+                <div class="stat-card">
+                    <span class="value">{{ position_data.statistics.total_candidates }}</span>
+                    <div class="label">Total Candidates</div>
+                </div>
+                <div class="stat-card">
+                    <span class="value">{{ position_data.statistics.avg_score }}</span>
+                    <div class="label">Average Score</div>
+                </div>
+                <div class="stat-card">
+                    <span class="value">{{ position_data.statistics.selected_count }}</span>
+                    <div class="label">Favorites</div>
+                </div>
+                <div class="stat-card">
+                    <span class="value">{{ position_data.statistics.max_score }}</span>
+                    <div class="label">Top Score</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Position Requirements Summary (Minimal) -->
+        {% if position_data.position_requirements %}
+        <div class="position-summary-compact">
+            <div class="summary-header">
+                <h3><i class="fas fa-list-check"></i> Position Requirements</h3>
+                <button class="expand-toggle" onclick="toggleRequirements()">
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+            </div>
+            
+            <div class="requirements-compact">
+                <!-- Key Technologies (Top 6) -->
+                {% if position_data.position_requirements.required_technologies %}
+                <div class="tech-summary">
+                    {% for tech in position_data.position_requirements.required_technologies[:6] %}
+                    <span class="tech-pill">{{ tech }}</span>
+                    {% endfor %}
+                    {% if position_data.position_requirements.required_technologies|length > 6 %}
+                    <span class="tech-more">+{{ position_data.position_requirements.required_technologies|length - 6 }} more</span>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Expandable Details -->
+            <div class="requirements-details" id="requirements-details" style="display: none;">
+                {% if position_data.position_requirements.must_have_requirements %}
+                <div class="req-section">
+                    <strong>Must Have:</strong> 
+                    {% for req in position_data.position_requirements.must_have_requirements[:3] %}{{ req }}{% if not loop.last %}, {% endif %}{% endfor %}
+                    {% if position_data.position_requirements.must_have_requirements|length > 3 %}, +{{ position_data.position_requirements.must_have_requirements|length - 3 }} more{% endif %}
+                </div>
+                {% endif %}
+                
+                {% if position_data.position_requirements.nice_to_have_requirements %}
+                <div class="req-section">
+                    <strong>Nice to Have:</strong> 
+                    {% for req in position_data.position_requirements.nice_to_have_requirements[:3] %}{{ req }}{% if not loop.last %}, {% endif %}{% endfor %}
+                    {% if position_data.position_requirements.nice_to_have_requirements|length > 3 %}, +{{ position_data.position_requirements.nice_to_have_requirements|length - 3 }} more{% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Main Layout: Sidebar + Content -->
+        <div class="main-layout">
+            <!-- Requirements Sidebar -->
+            <div class="requirements-sidebar">
+                <div class="quick-stats">
+                    <div class="quick-stat">
+                        <span class="label">Candidates</span>
+                        <span class="value">{{ position_data.statistics.total_candidates }}</span>
+                    </div>
+                    <div class="quick-stat">
+                        <span class="label">Avg Score</span>
+                        <span class="value">{{ position_data.statistics.avg_score }}%</span>
+                    </div>
+                    <div class="quick-stat">
+                        <span class="label">Top Score</span>
+                        <span class="value">{{ position_data.statistics.max_score }}%</span>
+                    </div>
+                </div>
+
+                {% if position_data.position_requirements %}
+                    {% if position_data.position_requirements.must_have_requirements %}
+                    <div class="sidebar-section">
+                        <div class="sidebar-title">
+                            <i class="fas fa-star"></i>
+                            Must Have
+                        </div>
+                        <ul class="requirements-list">
+                            {% for requirement in position_data.position_requirements.must_have_requirements[:6] %}
+                            <li>
+                                <i class="fas fa-check"></i>
+                                <span>{{ requirement }}</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    {% if position_data.position_requirements.nice_to_have_requirements %}
+                    <div class="sidebar-section">
+                        <div class="sidebar-title">
+                            <i class="fas fa-plus"></i>
+                            Nice to Have
+                        </div>
+                        <ul class="requirements-list nice-to-have">
+                            {% for requirement in position_data.position_requirements.nice_to_have_requirements[:4] %}
+                            <li>
+                                <i class="fas fa-plus-circle"></i>
+                                <span>{{ requirement }}</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    {% if position_data.position_requirements.required_technologies %}
+                    <div class="sidebar-section">
+                        <div class="sidebar-title">
+                            <i class="fas fa-code"></i>
+                            Technologies
+                        </div>
+                        <div class="tech-tags">
+                            {% for tech in position_data.position_requirements.required_technologies[:8] %}
+                            <div class="tech-tag required">{{ tech }}</div>
+                            {% endfor %}
+                        </div>
+                        {% if position_data.position_requirements.nice_to_have_technologies %}
+                        <div class="tech-tags">
+                            {% for tech in position_data.position_requirements.nice_to_have_technologies[:6] %}
+                            <div class="tech-tag">{{ tech }}</div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                {% endif %}
+            </div>
+
+            <!-- Main Content Area -->
+            <div class="main-content">
+                <!-- Candidates Section (moved up) -->
+                <div class="candidates-section">
+                    <div class="section-header">
+                        <i class="fas fa-users"></i>
+                        <h2>Candidates ({{ position_data.candidates|length }})</h2>
+                    </div>
+                    
+                    <div class="candidates-grid">
+                        {% for candidate in position_data.candidates %}
+                        <div class="candidate-card">
+                            <div class="candidate-header">
+                                <div class="candidate-name-section">
+                                    <h3 class="candidate-name editable-field" 
+                                        data-field="candidate_name" 
+                                        data-candidate-id="{{ candidate.id }}"
+                                        title="Click to edit name">
+                                        {{ candidate.candidate_name or 'Click to add name' }}
+                                        <i class="fas fa-edit edit-icon"></i>
+                                    </h3>
+                                </div>
+                                <span class="candidate-score {% if candidate.overall_score >= 85 %}score-excellent{% elif candidate.overall_score >= 70 %}score-good{% elif candidate.overall_score >= 50 %}score-average{% else %}score-poor{% endif %}">
+                                    {{ candidate.overall_score or 0 }}
+                                </span>
+                            </div>
+                            
+                            <div class="candidate-details">
+                                {% if candidate.email %}
+                                <div class="candidate-detail-item">
+                                    <i class="fas fa-envelope"></i>
+                                    <span>{{ candidate.email }}</span>
+                                </div>
+                                {% endif %}
+                                
+                                <!-- LinkedIn Field (editable) -->
+                                <div class="candidate-detail-item">
+                                    <i class="fas fa-linkedin" style="color: #0077b5;"></i>
+                                    <span class="editable-field" 
+                                          data-field="linkedin_url" 
+                                          data-candidate-id="{{ candidate.id }}"
+                                          title="Click to edit LinkedIn">
+                                        {{ candidate.linkedin_url or 'Click to add LinkedIn' }}
+                                        <i class="fas fa-edit edit-icon"></i>
+                                    </span>
+                                </div>
+                                
+                                {% if candidate.years_experience %}
+                                <div class="candidate-detail-item">
+                                    <i class="fas fa-briefcase"></i>
+                                    <span>{{ candidate.years_experience }} years experience</span>
+                                </div>
+                                {% endif %}
+                                
+                                <!-- Location Fields (editable) -->
+                                <div class="candidate-detail-item">
+                                    <i class="fas fa-globe"></i>
+                                    <span class="editable-field" 
+                                          data-field="country" 
+                                          data-candidate-id="{{ candidate.id }}"
+                                          title="Click to edit country">
+                                        {{ candidate.country or 'Click to add country' }}
+                                        <i class="fas fa-edit edit-icon"></i>
+                                    </span>
+                                </div>
+                                
+                                <div class="candidate-detail-item">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                    <span class="editable-field" 
+                                          data-field="city" 
+                                          data-candidate-id="{{ candidate.id }}"
+                                          title="Click to edit city">
+                                        {{ candidate.city or 'Click to add city' }}
+                                        <i class="fas fa-edit edit-icon"></i>
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <div class="candidate-actions">
+                                <button class="btn btn-primary" onclick="viewCandidateDetails({{ candidate.id }})">
+                                    <i class="fas fa-eye"></i> View Details
+                                </button>
+                                <button class="favorite-btn {% if candidate.selected %}active{% endif %}" onclick="toggleFavorite({{ candidate.id }}, this)">
+                                    <i class="fas fa-heart"></i>
+                                </button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        
+                        {% if not position_data.candidates %}
+                        <div style="text-align: center; padding: 40px; color: var(--text-muted); grid-column: 1 / -1;">
+                            <i class="fas fa-users" style="font-size: 3em; margin-bottom: 20px; opacity: 0.3;"></i>
+                            <h3>No candidates found</h3>
+                            <p>Upload resumes to see candidates for this position.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Toggle for AI Analysis -->
+                <div style="margin-top: 30px; margin-bottom: 20px;">
+                    <button class="btn btn-secondary" onclick="toggleDetailedAnalysis()" id="toggle-analysis-btn">
+                        <i class="fas fa-chart-line"></i> Show Detailed Analysis
+                    </button>
+                </div>
+                
+                <!-- Compressed AI Analysis (collapsible) -->
+        <div class="ai-analysis-grid" style="display: none;" id="detailed-analysis">
+            {% if position_data.position_requirements %}
+            <!-- Position Overview Card -->
+            <div class="analysis-card overview-card">
+                <div class="card-header">
+                    <i class="fas fa-bullseye"></i>
+                    <h3>Position Overview</h3>
+                </div>
+                <div class="card-content">
+                    <div class="overview-items">
+                        {% if position_data.position_requirements.experience_level %}
+                        <div class="overview-item">
+                            <i class="fas fa-user-tie"></i>
+                            <div>
+                                <span class="label">Experience Level</span>
+                                <span class="value">{{ position_data.position_requirements.experience_level }}</span>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if position_data.position_requirements.industry_context %}
+                        <div class="overview-item">
+                            <i class="fas fa-industry"></i>
+                            <div>
+                                <span class="label">Industry</span>
+                                <span class="value">{{ position_data.position_requirements.industry_context }}</span>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if position_data.position_requirements.company_type %}
+                        <div class="overview-item">
+                            <i class="fas fa-building"></i>
+                            <div>
+                                <span class="label">Company Type</span>
+                                <span class="value">{{ position_data.position_requirements.company_type }}</span>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if position_data.position_requirements.confidence_score %}
+                        <div class="overview-item">
+                            <i class="fas fa-chart-line"></i>
+                            <div>
+                                <span class="label">AI Confidence</span>
+                                <span class="value">{{ position_data.position_requirements.confidence_score }}%</span>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Key Responsibilities Card -->
+            {% if position_data.position_requirements.key_responsibilities %}
+            <div class="analysis-card responsibilities-card">
+                <div class="card-header">
+                    <i class="fas fa-tasks"></i>
+                    <h3>Key Responsibilities</h3>
+                </div>
+                <div class="card-content">
+                    <ul class="responsibility-list">
+                        {% for responsibility in position_data.position_requirements.key_responsibilities %}
+                        <li>
+                            <i class="fas fa-arrow-right"></i>
+                            <span>{{ responsibility }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Specializations Card -->
+            {% if position_data.position_requirements.specializations %}
+            <div class="analysis-card specializations-card">
+                <div class="card-header">
+                    <i class="fas fa-star"></i>
+                    <h3>Specializations</h3>
+                </div>
+                <div class="card-content">
+                    <div class="specialization-badges">
+                        {% for specialization in position_data.position_requirements.specializations %}
+                        <span class="specialization-badge">
+                            <i class="fas fa-certificate"></i>
+                            {{ specialization }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+
+
+            <!-- Score Distribution Card -->
+            <div class="analysis-card distribution-card">
+                <div class="card-header">
+                    <i class="fas fa-chart-bar"></i>
+                    <h3>Candidate Distribution</h3>
+                </div>
+                <div class="card-content">
+                    <div class="score-distribution">
+                        <div class="score-item excellent">
+                            <div class="score-number">{{ position_data.statistics.score_distribution.excellent }}</div>
+                            <div class="score-label">Excellent (85+)</div>
+                        </div>
+                        <div class="score-item good">
+                            <div class="score-number">{{ position_data.statistics.score_distribution.good }}</div>
+                            <div class="score-label">Good (70-84)</div>
+                        </div>
+                        <div class="score-item average">
+                            <div class="score-number">{{ position_data.statistics.score_distribution.average }}</div>
+                            <div class="score-label">Average (50-69)</div>
+                        </div>
+                        <div class="score-item poor">
+                            <div class="score-number">{{ position_data.statistics.score_distribution.poor }}</div>
+                            <div class="score-label">Poor (<50)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            {% else %}
+            <div class="analysis-card">
+                <div class="card-content">
+                    <p class="text-muted">No AI analysis data available for this position.</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Candidates Section -->
+        <div class="candidates-section">
+            <div class="section-header">
+                <i class="fas fa-users"></i>
+                <h2>Candidates ({{ position_data.candidates|length }})</h2>
+            </div>
+            
+            <div class="candidates-grid">
+                {% for candidate in position_data.candidates %}
+                <div class="candidate-card">
+                    <div class="candidate-header">
+                        <div class="candidate-name-section">
+                            <h3 class="candidate-name editable-field" 
+                                data-field="candidate_name" 
+                                data-candidate-id="{{ candidate.id }}"
+                                title="Click to edit name">
+                                {{ candidate.candidate_name or 'Click to add name' }}
+                                <i class="fas fa-edit edit-icon"></i>
+                            </h3>
+                        </div>
+                        <span class="candidate-score {% if candidate.overall_score >= 85 %}score-excellent{% elif candidate.overall_score >= 70 %}score-good{% elif candidate.overall_score >= 50 %}score-average{% else %}score-poor{% endif %}">
+                            {{ candidate.overall_score or 0 }}
+                        </span>
+                    </div>
+                    
+                    <div class="candidate-details">
+                        {% if candidate.email %}
+                        <div class="candidate-detail-item">
+                            <i class="fas fa-envelope"></i>
+                            <span>{{ candidate.email }}</span>
+                        </div>
+                        {% endif %}
+                        
+                        <!-- LinkedIn Field (editable) -->
+                        <div class="candidate-detail-item">
+                            <i class="fas fa-linkedin" style="color: #0077b5;"></i>
+                            <span class="editable-field" 
+                                  data-field="linkedin_url" 
+                                  data-candidate-id="{{ candidate.id }}"
+                                  title="Click to edit LinkedIn">
+                                {{ candidate.linkedin_url or 'Click to add LinkedIn' }}
+                                <i class="fas fa-edit edit-icon"></i>
+                            </span>
+                        </div>
+                        
+                        {% if candidate.years_experience %}
+                        <div class="candidate-detail-item">
+                            <i class="fas fa-briefcase"></i>
+                            <span>{{ candidate.years_experience }} years experience</span>
+                        </div>
+                        {% endif %}
+                        
+                        <!-- Location Fields (editable) -->
+                        <div class="candidate-detail-item">
+                            <i class="fas fa-globe"></i>
+                            <span class="editable-field" 
+                                  data-field="country" 
+                                  data-candidate-id="{{ candidate.id }}"
+                                  title="Click to edit country">
+                                {{ candidate.country or 'Click to add country' }}
+                                <i class="fas fa-edit edit-icon"></i>
+                            </span>
+                        </div>
+                        
+                        <div class="candidate-detail-item">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span class="editable-field" 
+                                  data-field="city" 
+                                  data-candidate-id="{{ candidate.id }}"
+                                  title="Click to edit city">
+                                {{ candidate.city or 'Click to add city' }}
+                                <i class="fas fa-edit edit-icon"></i>
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="candidate-actions">
+                        <button class="btn btn-primary" onclick="viewCandidateDetails({{ candidate.id }})">
+                            <i class="fas fa-eye"></i> View Details
+                        </button>
+                        <button class="favorite-btn {% if candidate.selected %}active{% endif %}" onclick="toggleFavorite({{ candidate.id }}, this)">
+                            <i class="fas fa-heart"></i>
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                {% if not position_data.candidates %}
+                <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+                    <i class="fas fa-users" style="font-size: 3em; margin-bottom: 20px; opacity: 0.3;"></i>
+                    <h3>No candidates found</h3>
+                    <p>Upload resumes to see candidates for this position.</p>
+                </div>
+                {% endif %}
+            </div>
+            </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Include candidate detail modal from dashboard -->
+    <div class="modal" id="candidate-detail-modal">
+        <div class="modal-content candidate-detail-modal-content">
+            <div class="modal-header">
+                <h3 id="candidate-detail-name">Candidate Details</h3>
+                <div class="modal-header-actions">
+                    <button class="favorite-btn" id="modal-favorite-btn" onclick="toggleModalFavorite()">
+                        <i class="fas fa-heart"></i>
+                    </button>
+                    <button class="btn btn-secondary" id="modal-download-btn">
+                        <i class="fas fa-download"></i> Download Resume
+                    </button>
+                    <button class="modal-close" id="candidate-modal-close">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="modal-body" id="candidate-detail-body">
+                <!-- Candidate details will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Theme management
+        function applyTheme(theme) {
+            document.body.className = theme === 'dark' ? 'dark-theme' : 'light-theme';
+        }
+        
+        // Apply saved theme or default to light
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        applyTheme(savedTheme);
+        
+        // Position-specific functions
+        function exportPositionData(positionName) {
+            window.location.href = `/api/export/position/${encodeURIComponent(positionName)}`;
+        }
+        
+        function openUploadModal(positionName) {
+            // Redirect to dashboard with upload modal open
+            window.location.href = `/?upload=true&position=${encodeURIComponent(positionName)}`;
+        }
+        
+        // Candidate functions (reuse from dashboard)
+        async function viewCandidateDetails(candidateId) {
+            try {
+                const response = await fetch(`/api/candidates/${candidateId}/full-details`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    showCandidateModal(result.candidate);
+                } else {
+                    showNotification('Failed to load candidate details', 'error');
+                }
+            } catch (error) {
+                console.error('Error loading candidate details:', error);
+                showNotification('Error loading candidate details', 'error');
+            }
+        }
+        
+        async function toggleFavorite(candidateId, button) {
+            try {
+                const response = await fetch(`/api/candidates/${candidateId}/toggle-favorite`, {
+                    method: 'POST'
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    button.classList.toggle('active', result.is_favorite);
+                    showNotification(result.is_favorite ? 'Added to favorites' : 'Removed from favorites', 'success');
+                } else {
+                    showNotification('Failed to update favorite status', 'error');
+                }
+            } catch (error) {
+                console.error('Error toggling favorite:', error);
+                showNotification('Error updating favorite', 'error');
+            }
+        }
+        
+        function showCandidateModal(candidate) {
+            const modal = document.getElementById('candidate-detail-modal');
+            const nameElement = document.getElementById('candidate-detail-name');
+            const bodyElement = document.getElementById('candidate-detail-body');
+            const favoriteBtn = document.getElementById('modal-favorite-btn');
+            const downloadBtn = document.getElementById('modal-download-btn');
+            
+            if (!modal || !nameElement || !bodyElement) return;
+            
+            nameElement.textContent = candidate.candidate_name || 'Candidate Details';
+            favoriteBtn.classList.toggle('active', candidate.selected);
+            favoriteBtn.onclick = () => toggleModalFavorite(candidate.id);
+            downloadBtn.onclick = () => downloadResume(candidate.id, candidate.candidate_name);
+            
+            // Create detailed view
+            bodyElement.innerHTML = `
+                <div class="candidate-detail-content">
+                    <div class="detail-section">
+                        <h4><i class="fas fa-star"></i> Overall Score</h4>
+                        <div class="score-display ${getScoreClass(candidate.overall_score)}">
+                            ${candidate.overall_score || 0}
+                        </div>
+                    </div>
+                    
+                    ${candidate.email ? `
+                    <div class="detail-section">
+                        <h4><i class="fas fa-envelope"></i> Contact</h4>
+                        <p>${candidate.email}</p>
+                    </div>
+                    ` : ''}
+                    
+                    ${candidate.years_experience ? `
+                    <div class="detail-section">
+                        <h4><i class="fas fa-briefcase"></i> Experience</h4>
+                        <p>${candidate.years_experience} years</p>
+                    </div>
+                    ` : ''}
+                    
+                    ${candidate.country ? `
+                    <div class="detail-section">
+                        <h4><i class="fas fa-map-marker-alt"></i> Location</h4>
+                        <p>${candidate.country}</p>
+                    </div>
+                    ` : ''}
+                    
+                    ${candidate.analysis_reasoning ? `
+                    <div class="detail-section">
+                        <h4><i class="fas fa-robot"></i> AI Analysis</h4>
+                        <p>${candidate.analysis_reasoning}</p>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+            
+            modal.style.display = 'flex';
+        }
+        
+        function getScoreClass(score) {
+            if (score >= 85) return 'score-excellent';
+            if (score >= 70) return 'score-good';
+            if (score >= 50) return 'score-average';
+            return 'score-poor';
+        }
+        
+        async function toggleModalFavorite(candidateId) {
+            const favoriteBtn = document.getElementById('modal-favorite-btn');
+            await toggleFavorite(candidateId, favoriteBtn);
+        }
+        
+        async function downloadResume(candidateId, candidateName) {
+            try {
+                const response = await fetch(`/api/candidates/${candidateId}/resume-text`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const blob = new Blob([result.resume_text], { type: 'text/plain' });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${candidateName || 'candidate'}_resume.txt`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                } else {
+                    showNotification('Failed to download resume', 'error');
+                }
+            } catch (error) {
+                console.error('Error downloading resume:', error);
+                showNotification('Error downloading resume', 'error');
+            }
+        }
+        
+        function showNotification(message, type = 'info') {
+            // Simple notification system
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.textContent = message;
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 15px 20px;
+                border-radius: 6px;
+                color: white;
+                z-index: 10000;
+                animation: slideInRight 0.3s ease;
+                background: ${type === 'success' ? '#28a745' : type === 'error' ? '#dc3545' : '#007bff'};
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+        
+        // ========================================
+        // Inline Editing Functionality
+        // ========================================
+        
+        let currentlyEditing = null;
+
+        function initializeInlineEditing() {
+            document.querySelectorAll('.editable-field').forEach(field => {
+                field.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    startEditing(this);
+                });
+            });
+        }
+
+        function startEditing(element) {
+            if (currentlyEditing) {
+                cancelEditing(currentlyEditing);
+            }
+
+            currentlyEditing = element;
+            const currentValue = element.textContent.replace('Click to add', '').replace(/^\s+|\s+$/g, '');
+            const fieldType = element.dataset.field;
+            
+            // Create input element
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'editing-input';
+            input.value = currentValue;
+            
+            // Set placeholder based on field type
+            switch(fieldType) {
+                case 'candidate_name':
+                    input.placeholder = 'Enter candidate name';
+                    break;
+                case 'linkedin_url':
+                    input.placeholder = 'Enter LinkedIn URL';
+                    break;
+                case 'country':
+                    input.placeholder = 'Enter country';
+                    break;
+                case 'city':
+                    input.placeholder = 'Enter city';
+                    break;
+            }
+            
+            // Replace element content with input
+            element.style.display = 'none';
+            element.parentNode.appendChild(input);
+            input.focus();
+            input.select();
+            
+            // Handle save on Enter or blur
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    saveField(element, input);
+                } else if (e.key === 'Escape') {
+                    cancelEditing(element, input);
+                }
+            });
+            
+            input.addEventListener('blur', function() {
+                setTimeout(() => saveField(element, input), 100);
+            });
+        }
+
+        async function saveField(originalElement, input) {
+            if (!currentlyEditing) return;
+            
+            const newValue = input.value.trim();
+            const candidateId = originalElement.dataset.candidateId;
+            const fieldName = originalElement.dataset.field;
+            
+            try {
+                // Show loading state
+                input.disabled = true;
+                input.style.opacity = '0.7';
+                
+                const response = await fetch('/api/update_candidate_field', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        candidate_id: candidateId,
+                        field_name: fieldName,
+                        field_value: newValue
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // Update the original element with new value
+                    const displayValue = newValue || `Click to add ${getFieldLabel(fieldName)}`;
+                    updateElementContent(originalElement, displayValue, fieldName);
+                    
+                    showNotification('Field updated successfully!', 'success');
+                } else {
+                    showNotification('Failed to update field: ' + (result.error || 'Unknown error'), 'error');
+                }
+                
+            } catch (error) {
+                console.error('Error saving field:', error);
+                showNotification('Error saving field', 'error');
+            } finally {
+                finishEditing(originalElement, input);
+            }
+        }
+
+        function cancelEditing(originalElement, input) {
+            if (input) {
+                finishEditing(originalElement, input);
+            }
+        }
+
+        function finishEditing(originalElement, input) {
+            if (input && input.parentNode) {
+                input.parentNode.removeChild(input);
+            }
+            originalElement.style.display = '';
+            currentlyEditing = null;
+        }
+
+        function updateElementContent(element, value, fieldType) {
+            const editIcon = '<i class="fas fa-edit edit-icon"></i>';
+            
+            if (fieldType === 'candidate_name') {
+                element.innerHTML = value + ' ' + editIcon;
+            } else {
+                element.innerHTML = value + ' ' + editIcon;
+            }
+        }
+
+        function getFieldLabel(fieldName) {
+            switch(fieldName) {
+                case 'candidate_name': return 'name';
+                case 'linkedin_url': return 'LinkedIn';
+                case 'country': return 'country';
+                case 'city': return 'city';
+                default: return 'value';
+            }
+        }
+
+        // Toggle detailed analysis
+        function toggleDetailedAnalysis() {
+            const analysisDiv = document.getElementById('detailed-analysis');
+            const toggleBtn = document.getElementById('toggle-analysis-btn');
+            
+            if (analysisDiv.style.display === 'none') {
+                analysisDiv.style.display = 'grid';
+                toggleBtn.innerHTML = '<i class="fas fa-chart-line"></i> Hide Detailed Analysis';
+            } else {
+                analysisDiv.style.display = 'none';
+                toggleBtn.innerHTML = '<i class="fas fa-chart-line"></i> Show Detailed Analysis';
+            }
+        }
+
+        // Clear Database Function
+        async function clearDatabase() {
+            // Show confirmation dialog
+            const confirmation = prompt(
+                'This will permanently delete ALL analysis data!\n\n' +
+                'Type "CLEAR_ALL_DATA" to confirm:'
+            );
+            
+            if (confirmation !== 'CLEAR_ALL_DATA') {
+                showNotification('Database clear cancelled', 'info');
+                return;
+            }
+            
+            const clearBtn = document.getElementById('clear-database-btn');
+            const originalText = clearBtn.innerHTML;
+            
+            try {
+                clearBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Clearing...';
+                clearBtn.disabled = true;
+                
+                const response = await fetch('/api/admin/clear-database', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        confirmation: 'CLEAR_ALL_DATA'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showNotification('Database cleared successfully!', 'success');
+                    
+                    // Redirect to main dashboard after successful clear
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 2000);
+                } else {
+                    showNotification('Failed to clear database: ' + (data.error || 'Unknown error'), 'error');
+                }
+                
+            } catch (error) {
+                console.error('Error clearing database:', error);
+                showNotification('Error clearing database', 'error');
+            } finally {
+                clearBtn.innerHTML = originalText;
+                clearBtn.disabled = false;
+            }
+        }
+
+        // Toggle Requirements Details
+        function toggleRequirements() {
+            const details = document.getElementById('requirements-details');
+            const toggle = document.querySelector('.expand-toggle i');
+            
+            if (details.style.display === 'none' || details.style.display === '') {
+                details.style.display = 'block';
+                toggle.className = 'fas fa-chevron-up';
+            } else {
+                details.style.display = 'none';
+                toggle.className = 'fas fa-chevron-down';
+            }
+        }
+
+        // Initialize inline editing on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeInlineEditing();
+        });
+
+        // Modal close functionality
+        document.getElementById('candidate-modal-close').addEventListener('click', () => {
+            document.getElementById('candidate-detail-modal').style.display = 'none';
+        });
+        
+        window.addEventListener('click', (event) => {
+            const modal = document.getElementById('candidate-detail-modal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
